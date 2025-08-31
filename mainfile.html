@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>ラングトンの蟻 - マス目描画</title>
+  <style>
+    canvas {
+      border: 1px solid black;
+      background-color: #f0f0f0;
+    }
+    #count {
+      position: fixed;         /* 画面に対して固定 */
+      top: 10px;               /* 上から10px */
+      right: 10px;             /* 右から10px → ★右端に表示 */
+      background-color: white; /* 背景白で読みやすく */
+      padding: 5px 10px;
+      border: 1px solid black;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<label id="count">歩数：0</label>
+<button id="expansion">展開</button>
+<body>
+  <canvas id="grid" width="300" height="300"></canvas>
+
+  <script>
+    document.getElementById("expansion").addEventListener("click",Expansion)
+    const canvas = document.getElementById('grid');
+    const ctx = canvas.getContext('2d');
+
+    const CELL_SIZE = 20; // 1マスの大きさ
+    let ROWS = Math.floor(canvas.height / CELL_SIZE);
+    let COLS = Math.floor(canvas.width / CELL_SIZE);
+    // マス目データ（0:白, 1:黒）
+    let grid = Array.from({ length: ROWS }, () => Array(COLS).fill(1));
+    
+    // マスを描画する関数
+    function drawGrid() {
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          ctx.fillStyle = grid[y][x] === 1 ? 'black' : 'white';
+          ctx.fillRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+          ctx.strokeStyle = 'gray';
+          ctx.strokeRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+        }
+      }
+    }//この処理が重たすぎるのでどうにかしたい(変化するであろうマスのみの描画など)
+
+    function drawCell(x, y) {//セル一つのみの描画関数
+      ctx.fillStyle = grid[y][x] === 1 ? 'black' : 'white';
+      ctx.fillRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+      ctx.strokeStyle = 'gray';
+      ctx.strokeRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+    }
+
+    function Expansion(){
+      const pre_map = grid,
+      pre_ROWS = ROWS,
+      pre_COLS = COLS;
+      console.log("precols:"+pre_COLS+",prerows:"+pre_ROWS)
+      canvas.width = 600;  // 横幅を800pxに変更
+      canvas.height = 600; // 高さを800pxに変更
+      ROWS = Math.floor(canvas.height / CELL_SIZE);
+      COLS = Math.floor(canvas.width / CELL_SIZE);
+      console.log("cols:"+COLS+",rows:"+ROWS)
+      const new_grid = Array.from({ length: ROWS }, () => Array(COLS).fill(1));
+
+      for(let i = 0;i<pre_ROWS;i++){
+        for(let l = 0;l<pre_COLS;l++){
+          new_grid[i][l] = pre_map[i][l];
+        }
+      }
+      for(i = 0;i<pre_ROWS;i++){
+        for(l = pre_COLS;l<COLS;l++){
+          console.log("l:"+pre_COLS-(l-pre_COLS)-1)
+          new_grid[i][l] = pre_map[i][pre_COLS-(l-pre_COLS)-1];
+        }
+      }
+      for(i = pre_ROWS;i<ROWS;i++){
+        for(l = 0;l<pre_COLS;l++){
+                    console.log("i:"+pre_ROWS-(i-pre_ROWS)-1)
+          new_grid[i][l] = pre_map[pre_ROWS-(i-pre_ROWS)-1][l];
+        }
+      }
+      for(i = pre_ROWS;i<ROWS;i++){
+        for(l = pre_COLS;l<COLS;l++){
+          new_grid[i][l] = pre_map[pre_ROWS-(i-pre_ROWS)-1][pre_COLS-(l-pre_COLS)-1];
+        }
+      }
+      grid = new_grid;
+      drawGrid();
+    }
+
+    // クリックでマスの色を反転
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = Math.floor((e.clientX - rect.left) / CELL_SIZE);
+      const y = Math.floor((e.clientY - rect.top) / CELL_SIZE);
+
+      if (x >= 0 && x < COLS && y >= 0 && y < ROWS) {
+        grid[y][x] = 1 - grid[y][x]; // 0 → 1、1 → 0
+        // drawGrid();
+        drawCell(x,y);
+      }
+    });
+    drawGrid(); // 初回描画
+    console.log("横："+grid.length+",縦："+grid[0].length)
+
+  </script>
+</body>
+</html>
